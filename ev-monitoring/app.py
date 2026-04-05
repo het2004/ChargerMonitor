@@ -3,6 +3,9 @@ import time
 import json
 import ast
 import re
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 import pandas as pd
 import numpy as np
 import joblib
@@ -12,7 +15,78 @@ app = Flask(__name__, static_folder='.', template_folder='.')
 
 LATEST_RECORDS = []
 
-# --- Helper Functions from ML Code ---
+# --- SMTP Config ---
+SMTP_HOST = "email-smtp.eu-north-1.amazonaws.com"
+SMTP_PORT = 587
+SMTP_USER = "AKIAQBGOYV2XKIJHFGOO"
+SMTP_PASS = "BAtC/JxU/OBl/PjUISMFsVTaiB8dUfeO6Ryb0RBLMQ1X"
+FROM_EMAIL = "hetshah914@gmail.com"
+TO_EMAIL   = "hetshah914@gmail.com"  # jis email pe alert bhejni hai
+
+# --- Email Function ---
+def send_alert_email(critical_records):
+    if not critical_records:
+        return
+
+    rows = ""
+    for r in critical_records:
+        rows += f"""
+        <tr>
+            <td style="padding:8px 12px; border-bottom:1px solid #2a2a2a;">{r['timestamp']}</td>
+            <td style="padding:8px 12px; border-bottom:1px solid #2a2a2a;">{r['chargerId']}</td>
+            <td style="padding:8px 12px; border-bottom:1px solid #2a2a2a; color:#ef4444;">{r['temp']}°C</td>
+            <td style="padding:8px 12px; border-bottom:1px solid #2a2a2a;">{r['power']} kW</td>
+            <td style="padding:8px 12px; border-bottom:1px solid #2a2a2a; font-family:monospace;">{r['score']}</td>
+        </tr>"""
+
+    html = f"""
+    <html>
+    <body style="background:#0a192f; color:#ccd6f6; font-family:Inter,sans-serif; padding:32px;">
+        <div style="max-width:680px; margin:0 auto;">
+            <div style="background:#ef4444; color:white; padding:20px 28px; border-radius:12px 12px 0 0;">
+                <h2 style="margin:0; font-size:22px;">⚠️ Maintenance Required</h2>
+                <p style="margin:6px 0 0; opacity:0.9;">{len(critical_records)} charger(s) detected with CRITICAL anomalies</p>
+            </div>
+            <div style="background:#112240; padding:28px; border-radius:0 0 12px 12px;">
+                <table style="width:100%; border-collapse:collapse; font-size:14px;">
+                    <thead>
+                        <tr style="background:#0a192f; color:#64ffda;">
+                            <th style="padding:10px 12px; text-align:left;">Timestamp</th>
+                            <th style="padding:10px 12px; text-align:left;">Charger ID</th>
+                            <th style="padding:10px 12px; text-align:left;">Temperature</th>
+                            <th style="padding:10px 12px; text-align:left;">Power</th>
+                            <th style="padding:10px 12px; text-align:left;">Anomaly Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows}
+                    </tbody>
+                </table>
+                <p style="margin-top:24px; color:#8892b0; font-size:13px;">
+                    Please inspect these chargers immediately to prevent damage or downtime.
+                </p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"🚨 CRITICAL ALERT: {len(critical_records)} Charger(s) Need Maintenance"
+    msg["From"]    = FROM_EMAIL
+    msg["To"]      = TO_EMAIL
+    msg.attach(MIMEText(html, "html"))
+
+    try:
+        with smtplib.SMTP(SMTP_HOST, SMTP_PORT) as server:
+            server.starttls()
+            server.login(SMTP_USER, SMTP_PASS)
+            server.sendmail(FROM_EMAIL, TO_EMAIL, msg.as_string())
+            print(f"✅ Alert email sent for {len(critical_records)} critical chargers")
+    except Exception as e:
+        print(f"❌ Email send failed: {e}")
+
+# --- Helper Functions ---
 def safe_parse(text):
     if pd.isna(text):
         return None
@@ -79,7 +153,6 @@ def process_charger_data(file_path):
 
         connector_id = payload.get("connectorId")
         tx_id = payload.get("transactionId")
-        # Handle charger ID (Charge Point ID usually in other columns, mocking it via tx_id or fallback)
         charger_id = r.get("ChargePoint ID", f"CHG-X{tx_id}" if tx_id else "CHG-001")
 
         meter_values = payload.get("meterValue", [])
@@ -110,7 +183,6 @@ def process_charger_data(file_path):
 
     meter_values_df = pd.DataFrame(rows)
 
-    # Pivot targeting mean value
     pivot_df = meter_values_df.pivot_table(
         index=["timestamp", "chargerId"],
         columns=["measurand", "location", "phase"],
@@ -140,7 +212,6 @@ def process_charger_data(file_path):
 
     df_feat = df.copy()
 
-    # Features extraction
     if temp_cols:
         df_feat["temp_max"] = df_feat[temp_cols].max(axis=1)
         df_feat["temp_min"] = df_feat[temp_cols].min(axis=1)
@@ -187,7 +258,6 @@ def process_charger_data(file_path):
         
     df_feat = df_feat.fillna(0)
     
-    # ML model load 
     model_path = "isolation_forest_charger_model.pkl"
     if os.path.exists(model_path):
         print("Model found. Running ML inference...")
@@ -198,23 +268,19 @@ def process_charger_data(file_path):
         df_model = df_model.drop(columns=[c for c in drop_cols if c in df_model.columns], errors="ignore")
         
         X = df_model.select_dtypes(include=[float, int]).copy()
-        # Some scikit versions complain if missing features so we have to ensure matching shape or let it fill 0 if exact matched pipeline isn't used. 
-        # But assuming the model is built perfectly on this dataset shape
         X = X.replace([np.inf, -np.inf], np.nan).fillna(0)
         
         try:
             scores = model.decision_function(X)
             df_feat["anomaly_score"] = -scores
         except Exception as e:
-            print("Model prediction error (feature mismatch likely during tests):", e)
+            print("Model prediction error:", e)
             df_feat["anomaly_score"] = np.random.uniform(0, 1, size=len(df_feat))
     else:
         print("ML model not found. Generating random fallback scores.")
         df_feat["anomaly_score"] = np.random.uniform(0, 1, size=len(df_feat))
 
-    # Calculate severity and prepare response
     records = []
-    
     for _, row in df_feat.iterrows():
         sev = classify_severity(
             row.get("anomaly_score", 0),
@@ -240,7 +306,9 @@ def process_charger_data(file_path):
     highAlerts = [r for r in records if r['severity'] == 'MAJOR']
     totalAnomalies = len(criticalAlerts) + len(highAlerts)
 
-    # Count unique chargerIds
+    # ✅ Email bhejo agar critical alerts hain
+    send_alert_email(criticalAlerts)
+
     unique_chargers = len(set(r['chargerId'] for r in records))
 
     return {
@@ -252,7 +320,6 @@ def process_charger_data(file_path):
     }
 
 # --- Flask Routes ---
-
 @app.route('/')
 def serve_index():
     return send_from_directory('.', 'index.html')
@@ -273,18 +340,14 @@ def detect_anomalies():
         return jsonify({'error': 'No selected file'}), 400
         
     try:
-        # Save file to disk temporarily to process with pandas safely
         temp_path = os.path.join(os.path.dirname(__file__), "temp_upload" + os.path.splitext(file.filename)[1])
         file.save(temp_path)
         
-        # Process the excel
         response_data = process_charger_data(temp_path)
         
-        # Save the structured data to a global cache so we can export it
         global LATEST_RECORDS
         LATEST_RECORDS = response_data['records']
         
-        # Cleanup
         if os.path.exists(temp_path):
             os.remove(temp_path)
             
@@ -317,6 +380,5 @@ def download_excel(report_type):
 
 if __name__ == '__main__':
     print("Starting EV Monitoring Backend...")
-    print("Navigate to: http://127.0.0.1:5000")
-    print("Ensure isolation_forest_charger_model.pkl is placed in the same folder as app.py")
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(host='0.0.0.0', port=port, debug=False)
