@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV Charger Monitoring System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Tailwind Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        electric: {
+                            900: '#0a192f',
+                            800: '#112240',
+                            700: '#233554',
+                            500: '#64ffda',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body
+    class="bg-gradient-to-br from-electric-900 via-electric-800 to-black text-white min-h-screen font-sans antialiased selection:bg-electric-500 selection:text-electric-900 overflow-x-hidden">
+    <!-- Fixed Top Navbar -->
+    <nav class="fixed w-full top-0 z-50 glassmorphism border-b border-white/10 px-6 py-4 transition-all duration-300">
+        <div class="flex items-center justify-between max-w-7xl mx-auto">
+            <div class="flex items-center gap-3">
+                <div
+                    class="w-8 h-8 rounded-lg bg-gradient-to-tr from-electric-500 to-blue-500 flex items-center justify-center shadow-[0_0_15px_rgba(100,255,218,0.4)]">
+                    <svg class="w-5 h-5 text-electric-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold tracking-tight text-white"><span
+                        class="text-electric-500">CHARGEZONE</span>
+                </h1>
+            </div>
+            <div class="flex items-center gap-6 text-sm">
+                <div class="flex items-center gap-2">
+                    <span class="relative flex h-3 w-3">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                    </span>
+                    <span class="text-gray-300 font-medium">System Online</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto pt-28 pb-20 px-6 space-y-10 focus:outline-none">
+        <!-- Section 1: Hero Upload Panel -->
+        <section
+            class="glassmorphism rounded-3xl p-10 md:p-16 text-center relative overflow-hidden transition-all duration-500 border border-white/5 hover:border-electric-500/30 group shadow-2xl">
+            <!-- Decorative Elements -->
+            <div
+                class="absolute -top-24 -right-24 w-64 h-64 bg-electric-500/10 rounded-full blur-3xl group-hover:bg-electric-500/20 transition-all duration-700 pointer-events-none">
+            </div>
+            <div
+                class="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl group-hover:bg-blue-500/20 transition-all duration-700 pointer-events-none">
+            </div>
+
+            <div class="relative z-10">
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-electric-500 text-xs font-semibold tracking-wider uppercase mb-6 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    AI-Powered Diagnostics
+                </div>
+                <h2 class="text-4xl md:text-5xl font-extrabold mb-5 tracking-tight">Chargezone-Charger Monitoring <span
+                        class="text-transparent bg-clip-text bg-gradient-to-r from-electric-500 to-blue-400">System</span>
+                </h2>
+                <p class="text-gray-400 mb-10 max-w-2xl mx-auto text-lg leading-relaxed">Upload charger Excel logs to
+                    detect anomalies in power consumption and temperature spikes across your infrastructure instantly.
+                </p>
+
+                <!-- File Dropper -->
+                <div id="drop-zone"
+                    class="border-2 border-dashed border-gray-600/50 rounded-2xl p-10 max-w-xl mx-auto bg-black/20 hover:bg-black/40 hover:border-electric-500 transition-all duration-300 cursor-pointer relative overflow-hidden group/drop shadow-inner">
+                    <input type="file" id="file-upload"
+                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" accept=".xlsx, .xls, .csv">
+                    <div class="flex flex-col items-center gap-5 pointer-events-none relative z-10">
+                        <div
+                            class="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center group-hover/drop:bg-electric-500/10 group-hover/drop:scale-110 transition-all duration-300 shadow-sm border border-white/5">
+                            <svg class="w-8 h-8 text-gray-400 group-hover/drop:text-electric-500 transition-colors"
+                                fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12">
+                                </path>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-electric-500 font-semibold text-lg">Click to browse</span> <span
+                                class="text-gray-300">or drag and drop</span>
+                        </div>
+                        <p class="text-sm text-gray-500 font-medium">Excel or CSV files (Max 10MB)</p>
+                    </div>
+                </div>
+
+                <!-- Selected File Display -->
+                <div id="file-name-container" class="mt-6 hidden opacity-0 translate-y-2 transition-all duration-300">
+                    <div
+                        class="inline-flex items-center gap-3 bg-white/5 border border-white/10 px-4 py-2 rounded-lg shadow-sm">
+                        <svg class="w-5 h-5 text-electric-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+                            </path>
+                        </svg>
+                        <span id="file-name-display" class="text-gray-200 font-medium text-sm"></span>
+                        <button id="remove-file-btn"
+                            class="ml-2 text-gray-500 hover:text-red-400 transition-colors focus:outline-none">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CTA Button -->
+                <div class="mt-10">
+                    <button id="run-btn" disabled
+                        class="bg-electric-500 text-electric-900 px-10 py-4 rounded-xl font-bold tracking-wide transition-all duration-300 shadow-[0_0_20px_rgba(100,255,218,0.3)] hover:shadow-[0_0_30px_rgba(100,255,218,0.6)] hover:-translate-y-1 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-none flex items-center gap-3 mx-auto relative overflow-hidden group/btn">
+                        <span class="relative z-10">Run Anomaly Detection</span>
+                        <!-- Loading Spinner -->
+                        <div id="loading-spinner"
+                            class="hidden relative z-10 w-5 h-5 border-2 border-electric-900 border-t-transparent rounded-full spinner">
+                        </div>
+                        <!-- Shine effect -->
+                        <div
+                            class="absolute inset-0 -translate-x-full group-hover/btn:animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/40 to-transparent z-0">
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dynamic Dashboard Container -->
+        <div id="dashboard-content"
+            class="space-y-10 hidden opacity-0 translate-y-8 transition-all duration-1000 ease-out">
+
+            <!-- Section 2: KPI Overview Row -->
+            <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- KPI 1 -->
+                <div
+                    class="glassmorphism p-6 rounded-2xl border border-white/5 flex items-center gap-5 hover:border-white/10 transition-colors group">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-gray-400 text-sm font-medium uppercase tracking-wider mb-1">Total Records</p>
+                        <p class="text-3xl font-bold text-white tracking-tight" id="kpi-records">0</p>
+                    </div>
+                </div>
+                <!-- KPI 2 -->
+                <div
+                    class="glassmorphism p-6 rounded-2xl border border-white/5 flex items-center gap-5 hover:border-white/10 transition-colors group">
+                    <div
+                        class="w-12 h-12 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                            </path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-gray-400 text-sm font-medium uppercase tracking-wider mb-1">Total Anomalies</p>
+                        <p class="text-3xl font-bold text-orange-400 tracking-tight" id="kpi-anomalies">0</p>
+                    </div>
+                </div>
+                <!-- KPI 3 -->
+                <div
+                    class="glassmorphism p-6 rounded-2xl border border-red-500/30 bg-red-500/5 flex items-center gap-5 relative overflow-hidden group hover:border-red-500/50 transition-colors shadow-[0_0_15px_rgba(239,68,68,0.1)]">
+                    <div
+                        class="absolute right-0 top-0 bottom-0 w-1 bg-gradient-to-b from-red-400 to-red-600 shadow-[0_0_10px_rgba(239,68,68,0.8)]">
+                    </div>
+                    <div
+                        class="w-12 h-12 rounded-xl bg-red-500/20 text-red-500 flex items-center justify-center group-hover:scale-110 transition-transform animate-[pulse_2s_infinite]">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                            </path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-red-300/80 text-sm font-medium uppercase tracking-wider mb-1">Critical Alerts</p>
+                        <p class="text-3xl font-bold text-red-500 tracking-tight" id="kpi-critical">0</p>
+                    </div>
+                </div>
+                <!-- KPI 4 -->
+                <div
+                    class="glassmorphism p-6 rounded-2xl border border-white/5 flex items-center gap-5 relative overflow-hidden group hover:border-electric-500/30 transition-colors">
+                    <div class="absolute right-0 top-0 bottom-0 w-1 bg-gradient-to-b from-electric-400 to-electric-600">
+                    </div>
+                    <div
+                        class="w-12 h-12 rounded-xl bg-electric-500/10 text-electric-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-gray-400 text-sm font-medium uppercase tracking-wider mb-1">Healthy Chargers</p>
+                        <p class="text-3xl font-bold text-electric-500 tracking-tight" id="kpi-healthy">0</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: Analytics Area -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Line Chart -->
+                <div
+                    class="glassmorphism p-6 rounded-2xl border border-white/5 h-[420px] flex flex-col relative overflow-hidden group hover:border-white/10 transition-colors">
+                    <div
+                        class="absolute right-0 top-0 w-32 h-32 bg-electric-500/5 rounded-full blur-2xl -mr-16 -mt-16 z-0">
+                    </div>
+                    <div class="flex justify-between items-center mb-6 relative z-10">
+                        <h3 class="text-lg font-bold text-gray-100 flex items-center gap-2">
+                            <div class="w-2 h-2 rounded-full bg-electric-500 shadow-[0_0_8px_rgba(100,255,218,0.8)]">
+                            </div>
+                            Anomaly Score vs Time
+                        </h3>
+                    </div>
+                    <div class="flex-1 w-full relative z-10">
+                        <canvas id="lineChart"></canvas>
+                    </div>
+                </div>
+                <!-- Bar Chart -->
+                <div
+                    class="glassmorphism p-6 rounded-2xl border border-white/5 h-[420px] flex flex-col relative overflow-hidden group hover:border-white/10 transition-colors">
+                    <div
+                        class="absolute right-0 top-0 w-32 h-32 bg-orange-500/5 rounded-full blur-2xl -mr-16 -mt-16 z-0">
+                    </div>
+                    <div class="flex justify-between items-center mb-6 relative z-10">
+                        <h3 class="text-lg font-bold text-gray-100 flex items-center gap-2">
+                            <div class="w-2 h-2 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.8)]"></div>
+                            Severity Distribution
+                        </h3>
+                    </div>
+                    <div class="flex-1 w-full relative z-10">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: Critical Alerts Panel -->
+            <section id="critical-alerts-section"
+                class="bg-red-500/5 border border-red-500/20 rounded-2xl p-6 hidden relative overflow-hidden">
+                <!-- Danger stripes background pattern -->
+                <div
+                    class="absolute top-0 left-0 right-0 h-1 bg-[repeating-linear-gradient(45deg,transparent,transparent_10px,#ef4444_10px,#ef4444_20px)] opacity-50">
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 relative z-10 mt-2">
+                    <h2 class="text-2xl font-bold text-red-500 flex items-center gap-3">
+                        <svg class="w-7 h-7 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z">
+                            </path>
+                        </svg>
+                        Critical Action Required
+                    </h2>
+                    <button
+                        class="text-sm bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 px-5 py-2.5 rounded-lg font-bold transition-all shadow-sm focus:ring-2 focus:ring-red-500/50 outline-none flex items-center gap-2 hover:-translate-y-0.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Download Critical Alerts
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 relative z-10"
+                    id="critical-cards-container">
+                    <!-- Dynamic cards injected via JS -->
+                </div>
+            </section>
+
+            <!-- Section 4: Charger Logs Table -->
+            <section class="glassmorphism rounded-2xl border border-white/5 overflow-hidden flex flex-col shadow-lg">
+                <!-- Table Header -->
+                <div
+                    class="p-6 border-b border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4 bg-black/20">
+                    <h3 class="text-xl font-bold text-gray-100 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                        </svg>
+                        Charger Logs
+                    </h3>
+                    <div class="relative w-full sm:w-auto">
+                        <input type="text" id="table-search" placeholder="Search by ID or severity..."
+                            class="w-full sm:w-72 bg-white/5 border border-white/10 rounded-xl pl-11 pr-4 py-2.5 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-electric-500 focus:ring-1 focus:ring-electric-500 transition-all font-medium">
+                        <svg class="w-5 h-5 text-gray-500 absolute left-3.5 top-2.5 pointer-events-none" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                </div>
+                <!-- Table Content -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap border-collapse">
+                        <thead
+                            class="bg-black/40 text-gray-300 font-semibold border-b border-white/10 uppercase tracking-wide text-xs">
+                            <tr>
+                                <th class="px-6 py-4">Timestamp</th>
+                                <th class="px-6 py-4">Charger ID</th>
+                                <th class="px-6 py-4">Power (kW)</th>
+                                <th class="px-6 py-4">Temp (°C)</th>
+                                <th class="px-6 py-4">Anomaly Score</th>
+                                <th class="px-6 py-4">Severity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-table-body" class="divide-y divide-white/5 text-gray-300 font-medium">
+                            <!-- Dynamic rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Table Footer / Pagination -->
+                <div
+                    class="p-4 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4 bg-black/20 text-sm">
+                    <span id="pagination-info" class="text-gray-400 font-medium">Showing 0 to 0 of 0 entries</span>
+                    <div class="flex items-center gap-2">
+                        <button id="prev-page"
+                            class="px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg hover:bg-white/10 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 text-gray-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 19l-7-7 7-7"></path>
+                            </svg>
+                            Prev
+                        </button>
+                        <div class="flex gap-1" id="pagination-numbers">
+                            <!-- Page numbers -->
+                        </div>
+                        <button id="next-page"
+                            class="px-3 py-1.5 bg-white/5 border border-white/10 rounded-lg hover:bg-white/10 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1 text-gray-400">
+                            Next
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7">
+                                </path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 6: Downloads -->
+            <section
+                class="glassmorphism p-8 rounded-2xl border border-electric-500/20 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden bg-gradient-to-br from-electric-900/50 to-transparent shadow-[0_0_30px_rgba(100,255,218,0.05)]">
+                <div class="absolute inset-0 bg-gradient-to-r from-electric-500/5 to-transparent pointer-events-none">
+                </div>
+                <div class="relative z-10 text-center md:text-left">
+                    <h3 class="text-2xl font-bold mb-2 text-white">Export Results & Reports</h3>
+                    <p class="text-gray-400 font-medium">Download the full processed dataset or filtered critical
+                        reports for further analysis.</p>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto relative z-10">
+                    <button id="download-full-btn"
+                        class="bg-white/10 hover:bg-white/20 border border-white/20 text-white px-6 py-3 rounded-xl font-bold transition-all shadow-sm focus:ring-2 focus:ring-white/50 outline-none flex justify-center items-center gap-2 whitespace-nowrap hover:-translate-y-0.5">
+                        <svg class="w-5 h-5 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Full Processed Excel
+                    </button>
+                    <button id="download-critical-btn"
+                        class="bg-electric-500 text-electric-900 border border-transparent hover:bg-white px-6 py-3 rounded-xl font-bold transition-all shadow-[0_0_15px_rgba(100,255,218,0.2)] hover:shadow-[0_0_25px_rgba(100,255,218,0.4)] focus:ring-2 focus:ring-electric-500/50 outline-none flex justify-center items-center gap-2 whitespace-nowrap hover:-translate-y-0.5 group">
+                        <svg class="w-5 h-5 group-hover:animate-bounce" fill="none" stroke="currentColor"
+                            viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Download Critical Only
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

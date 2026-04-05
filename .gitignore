@@ -1,0 +1,29 @@
+# Python virtual environment
+env/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# ML Model (large binary file - optional, add if too large)
+*.pkl
+
+# Micromamba / conda
+micromamba.tar.bz2
+
+# Batch scripts (optional, local machine specific)
+run_app.bat
+run.bat
+setup_env.bat
+
+# Node modules (if any)
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VS Code settings
+.vscode/
